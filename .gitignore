@@ -1,3 +1,6 @@
 References/
 node_modules/
 db.json
+db_mac.json
+db_windows.json
+Documentation/

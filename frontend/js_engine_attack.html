@@ -1,0 +1,121 @@
+<!doctype html>
+<html>
+  <head>
+    <title>JS Engine Fingerprinting Demo</title>
+    <style>
+      table,
+      th,
+      td {
+        border: 1px solid black;
+        border-collapse: collapse;
+        padding: 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>JavaScript Engine Fingerprinting Demo</h1>
+
+    <button onclick="runTest()">Run Test</button>
+
+    <h3>Average Results:</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Test</th>
+          <th>Time (ms)</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+
+    <h3>Fingerprint Hash:</h3>
+    <p id="hash"></p>
+
+    <script>
+      function measure(fn) {
+        const start = performance.now();
+        fn();
+        return performance.now() - start;
+      }
+
+      function runSingleTest() {
+        const results = {};
+
+        results.loop = measure(() => {
+          for (let i = 0; i < 1e6; i++);
+        });
+
+        results.math = measure(() => {
+          let x = 0;
+          for (let i = 0; i < 1e5; i++) {
+            x += Math.sin(i) * Math.cos(i);
+          }
+        });
+
+        results.array = measure(() => {
+          let arr = [];
+          for (let i = 0; i < 1e5; i++) arr.push(i);
+        });
+
+        results.precision = Math.tan(1e20);
+
+        return results;
+      }
+
+      function averageResults(runs) {
+        const avg = {};
+
+        runs.forEach((run) => {
+          for (let key in run) {
+            avg[key] = (avg[key] || 0) + run[key];
+          }
+        });
+
+        for (let key in avg) {
+          avg[key] /= runs.length;
+        }
+
+        return avg;
+      }
+
+      async function hashFingerprint(data) {
+        const str = JSON.stringify(data);
+        const buffer = new TextEncoder().encode(str);
+
+        const hash = await crypto.subtle.digest("SHA-256", buffer);
+        return Array.from(new Uint8Array(hash))
+          .map((b) => b.toString(16).padStart(2, "0"))
+          .join("");
+      }
+
+      function displayTable(results) {
+        const table = document.getElementById("tableBody");
+        table.innerHTML = "";
+
+        for (let key in results) {
+          const row = `<tr>
+                    <td>${key}</td>
+                    <td>${results[key].toFixed(4)}</td>
+                </tr>`;
+          table.innerHTML += row;
+        }
+      }
+
+      async function runTest() {
+        const NUM_RUNS = 5;
+        const runs = [];
+
+        for (let i = 0; i < NUM_RUNS; i++) {
+          runs.push(runSingleTest());
+        }
+
+        const avg = averageResults(runs);
+
+        displayTable(avg);
+
+        const hash = await hashFingerprint(avg);
+        document.getElementById("hash").innerText = hash;
+      }
+    </script>
+  </body>
+</html>
